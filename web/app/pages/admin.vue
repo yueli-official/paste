@@ -8,12 +8,9 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 -->
 <script setup lang="ts">
 import { useActionFeedback } from "@yueli/ui/feedback";
-import { SettingSection } from "@yueli/ui/settings/pattern";
-import { TabbedSurface } from "@yueli/ui/admin";
-import { AuthorizationUser } from "@yueli/ui/admin";
 import { mergePublicUser, type SessionDisplayUser } from "@yueli/identity-nuxt/server/utils/profile";
-import { CollectionPaginationBar, CollectionHeaderTools } from "@yueli/ui/collection/pattern";
-import { PageHeader } from "@yueli/ui/admin";
+import { CollectionFooter, CollectionHeaderTools } from "@yueli/ui/collection/pattern";
+import { AdminPageTemplate } from "@yueli/ui/templates";
 import type {
   AdministrationPaste,
   AdministrationUser,
@@ -186,7 +183,14 @@ const directory = usePublicUserDirectory(computed(() => section.value === "users
 const accountOrigin = String(useRuntimeConfig().public.accountUrl).replace(/\/$/, "");
 function userInfo(subject: string) {
  const user = directory.users.value[subject];
- return { subject, name:user?.displayName, handle:user?.handle, avatarUrl:user ? mergePublicUser<SessionDisplayUser>({sub:subject},user,accountOrigin).avatar : undefined, profileUrl:`${accountOrigin}/u/${encodeURIComponent(subject)}`, loading:directory.pending.value };
+ const name = user?.displayName || user?.handle || (directory.pending.value ? "加载用户资料…" : "用户资料未提供");
+ const avatarUrl = user ? mergePublicUser<SessionDisplayUser>({sub:subject},user,accountOrigin).avatar : undefined;
+ return {
+   name,
+   description: [user?.handle && `@${user.handle}`, subject].filter(Boolean).join(" · "),
+   avatar: avatarUrl ? { src: avatarUrl, alt: name } : { icon: "i-tabler-user" },
+   to: `${accountOrigin}/u/${encodeURIComponent(subject)}`,
+ };
 }
 const inspectedUser = computed(() => users.value.find((value) => value.userKey === inspectedUserKey.value));
 const selectedUserKeySet = computed(() => new Set(selectedUserKeys.value));
@@ -568,8 +572,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="w-full space-y-5">
-    <PageHeader :title="pageTitle" :icon="pageIcon">
+  <AdminPageTemplate id="paste-administration" :title="pageTitle" :icon="pageIcon">
       <template v-if="section !== 'settings'" #tools>
         <CollectionHeaderTools v-if="section === 'pastes'" v-model:search="query" search-id="admin-search" label="片段搜索与筛选" search-placeholder="搜索标题、短码、用户或标签" :filter-count="activeFilterCount"
           :controls="[{kind:'select',id:'visibility',label:'可见性',value:visibility,options:visibilityItems},{kind:'select',id:'state',label:'状态',value:state,options:stateItems},{kind:'select',id:'ownership',label:'归属',value:ownership,options:ownershipItems}]"
@@ -583,7 +586,6 @@ onBeforeUnmount(() => {
           color="primary" variant="solid" class="min-w-20 justify-center"
           :loading="settingsSaving" :disabled="settingsSaving" />
       </template>
-    </PageHeader>
 
     <UAlert v-if="section === 'users' && directory.error.value" color="error" title="用户资料加载失败" class="mb-3"><template #actions><UButton label="重试" color="neutral" variant="outline" @click="directory.refresh()" /></template></UAlert>
     <section v-if="section === 'pastes'" class="yueli-card flex flex-col overflow-hidden bg-[var(--paste-editor)] text-[var(--paste-ink)]" aria-label="片段管理">
@@ -637,7 +639,7 @@ onBeforeUnmount(() => {
         </div>
 
       </div>
-      <footer class="border-t border-default p-3"><CollectionPaginationBar :page="currentPage" :page-size="limit" :page-sizes="[20, 50, 100]" :total="total" @page-change="currentPage = $event" @page-size-change="changePageSize" /><p v-if="operationMessage" role="status" class="mt-2 text-xs text-muted">{{ operationMessage }}</p></footer>
+      <footer class="border-t border-default p-3"><CollectionFooter :page="currentPage" :size="limit" :page-size-options="[20, 50, 100]" :total="total" :total-pages="Math.ceil(total / limit)" @update:page="currentPage = $event" @update:size="changePageSize" /><p v-if="operationMessage" role="status" class="mt-2 text-xs text-muted">{{ operationMessage }}</p></footer>
     </section>
 
     <section v-else-if="section === 'users'" class="yueli-card overflow-hidden" aria-label="用户管理">
@@ -658,7 +660,7 @@ onBeforeUnmount(() => {
         <div role="list" aria-label="Paste 使用主体">
           <div v-for="user in users" :key="user.userKey" class="paste-admin-user-row grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-3 border-b border-default px-3 py-4 last:border-b-0 min-[900px]:grid-cols-[32px_minmax(200px,1fr)_80px_100px_90px_112px_110px] min-[900px]:gap-2" role="listitem" :data-selected="selectedUserKeySet.has(user.userKey)">
             <UCheckbox :model-value="selectedUserKeySet.has(user.userKey)" :aria-label="`选择用户 ${user.userKey}`" :disabled="userBatchSaving" @update:model-value="toggleUserSelected(user.userKey, $event === true)" />
-            <AuthorizationUser v-bind="userInfo(user.userKey)" />
+            <UUser v-bind="userInfo(user.userKey)" target="_blank" rel="noopener noreferrer" />
             <UBadge :color="user.state === 'suspended' ? 'warning' : 'success'" variant="subtle" size="sm" class="w-fit">{{ user.state === 'suspended' ? '已暂停' : '正常' }}</UBadge>
             <span class="col-start-2 text-xs text-muted min-[900px]:col-start-auto"><span class="min-[900px]:hidden">今日创建：</span>{{ user.usedToday }} / {{ user.effectiveDailyLimit }}</span>
             <span class="text-xs text-muted"><span class="min-[900px]:hidden">片段：</span>{{ user.activePastes }} / {{ user.totalPastes }}</span>
@@ -667,12 +669,12 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <footer class="border-t border-default p-3"><CollectionPaginationBar :page="currentUserPage" :page-size="limit" :page-sizes="[20, 50, 100]" :total="userTotal" @page-change="currentUserPage = $event" @page-size-change="changePageSize" /><p v-if="operationMessage" role="status" class="mt-2 text-xs text-muted">{{ operationMessage }}</p></footer>
+      <footer class="border-t border-default p-3"><CollectionFooter :page="currentUserPage" :size="limit" :page-size-options="[20, 50, 100]" :total="userTotal" :total-pages="Math.ceil(userTotal / limit)" @update:page="currentUserPage = $event" @update:size="changePageSize" /><p v-if="operationMessage" role="status" class="mt-2 text-xs text-muted">{{ operationMessage }}</p></footer>
     </section>
 
-    <TabbedSurface v-else v-model="settingsTab" :items="settingsTabs" navigation-label="设置分区" data-manage-surface="settings">
+    <AdminTabsPanel v-else v-model="settingsTab" :items="settingsTabs" navigation-label="设置分区" data-manage-surface="settings">
       <form id="paste-settings-workspace" class="paste-admin-settings-catalog space-y-5 p-4 sm:p-5" @submit.prevent="saveSettings()">
-        <SettingSection title="站点信息">
+        <AdminFieldGroup title="站点信息">
           <div class="grid gap-4">
             <UFormField label="站点名称" name="name" required :error="settingsFailure?.fieldErrors.name?.join(' ')">
               <UInput id="paste-site-name" v-model="settingsName" name="siteName" maxlength="40" autocomplete="off" aria-label="站点名称" class="w-full" />
@@ -688,9 +690,9 @@ onBeforeUnmount(() => {
               <UInput v-model="settingsFaviconUrl" inputmode="url" maxlength="2048" class="w-full" />
             </UFormField>
           </div>
-        </SettingSection>
+        </AdminFieldGroup>
       </form>
-    </TabbedSurface>
+    </AdminTabsPanel>
 
 
     <USlideover v-if="batchOpen" v-model:open="batchOpen" title="批量修改片段" :description="`修改选中的 ${selectedValues.length} 个代码片段。`" :dismissible="!batchSaving" :close="!batchSaving" :ui="{ content: 'sm:max-w-sm' }">
@@ -702,5 +704,5 @@ onBeforeUnmount(() => {
       <template #footer><div class="flex w-full justify-end gap-[7px]"><UButton type="button" label="取消" color="neutral" variant="ghost" :disabled="userBatchSaving" @click="closeUserBatch" /><UButton type="button" :label="`应用到 ${selectedUsers.length} 个用户`" icon="i-tabler-check" color="primary" :loading="userBatchSaving" :disabled="userBatchSaving || (userBatchState === 'keep' && userBatchLimitMode === 'keep') || (userBatchLimitMode === 'custom' && (userBatchLimit === null || userBatchLimit < 1 || userBatchLimit > 10000))" @click="applyUserBatch" /></div></template>
     </USlideover>
     <p class="sr-only" aria-live="polite">{{ operationMessage }}</p>
-  </div>
+  </AdminPageTemplate>
 </template>

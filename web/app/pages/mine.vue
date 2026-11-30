@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CollectionPaginationBar } from "@yueli/ui/collection/pattern";
+import { CollectionFooter } from "@yueli/ui/collection/pattern";
 import type {
   Paste,
   PastePatchInput,
@@ -418,7 +418,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", focusSearch));
         </div>
       </div>
       <footer class="paste-mine-statusbar shrink-0 border-t border-[var(--paste-line)] bg-[var(--paste-editor)] px-5 py-2 text-xs text-[var(--paste-ink-dim)] max-[760px]:px-3" aria-label="工作区状态">
-        <CollectionPaginationBar :page-size-option="(size) => `${size} / 页`" :page="page" :page-size="pageSize" :page-sizes="[20, 50, 100]" :total="total" @page-size-change="pageSize = $event; page = 1; load();" @page-change="page = $event" />
+        <CollectionFooter :page="page" :size="pageSize" :page-size-options="[20, 50, 100]" :total="total" :total-pages="Math.ceil(total / pageSize)" @update:size="pageSize = $event; page = 1; load();" @update:page="page = $event" />
         <span class="sr-only" aria-live="polite">{{ operationMessage }}</span>
       </footer>
 

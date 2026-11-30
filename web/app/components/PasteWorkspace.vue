@@ -97,7 +97,7 @@ watch(
           variant="ghost"
           aria-label="切换颜色模式"
         />
-        <YSiteLauncher />
+        <PublicSiteLauncher />
         <ConsumerAccountControl
           class="hidden md:block"
           :context-actions="accountActions"
