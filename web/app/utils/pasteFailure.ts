@@ -1,4 +1,4 @@
-import { resolveFailureFeedback } from "@yueli/http-runtime";
+import { resolveChineseFailureFeedback } from "@yueli/http-runtime";
 import {
   pasteFailurePresentation,
   type PasteFailureCode,
@@ -24,7 +24,7 @@ export function pasteFailureFeedback(
   fallback: string,
   fields?: Readonly<Record<string, string>>,
 ) {
-  return resolveFailureFeedback(reason, {
+  return resolveChineseFailureFeedback(reason, {
     fallback,
     fields,
     resolveText(code) {
@@ -33,8 +33,6 @@ export function pasteFailureFeedback(
       const common: Record<string, string> = {
         "common.validation_failed": "填写的信息不符合要求，请检查后重试。",
         "common.rate_limited": "操作过于频繁，请稍后重试。",
-        "foundation.request.network": "网络连接失败，请检查网络后重试。",
-        "foundation.request.timeout": "请求超时，请稍后重试。",
         "validation.required": "请填写此项。",
         "validation.max_bytes":
           "单个文件不能超过 1 MiB，请拆分文件或删减内容后重试。",

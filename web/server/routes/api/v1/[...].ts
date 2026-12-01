@@ -1,6 +1,7 @@
 import { createBffHandler } from "@yueli/nuxt-runtime/server";
 
 export default createBffHandler({
+  diagnosticService: "paste-gateway",
   mountPath: "/api/v1",
   resolveTarget({ event }) {
     return identityBffTarget(oidcConfig(event).downstreamBase);

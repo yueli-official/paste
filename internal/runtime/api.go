@@ -26,12 +26,13 @@ func MustAPIMiddleware() *goframeapi.Middleware {
 	}
 	limiter := ratelimit.MustNew(ratelimit.Policy{Limit: limit, Window: time.Minute})
 	middleware, err := goframeapi.New(goframeapi.Options{
-		TraceHeader: TraceHeader,
-		RateLimited: pasteerr.RateLimited,
-		Validation:  pasteerr.Validation,
-		Internal:    pasteerr.Internal,
-		Limiter:     limiter,
-		ClientKey:   func(request *ghttp.Request) string { return request.GetClientIp() },
+		DiagnosticService: "paste",
+		TraceHeader:       TraceHeader,
+		RateLimited:       pasteerr.RateLimited,
+		Validation:        pasteerr.Validation,
+		Internal:          pasteerr.Internal,
+		Limiter:           limiter,
+		ClientKey:         func(request *ghttp.Request) string { return request.GetClientIp() },
 	})
 	if err != nil {
 		panic(err)

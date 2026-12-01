@@ -134,6 +134,10 @@ test("administrator governs snippets and updates public site settings", async ({
   await expect(page.locator("[data-admin-console-breadcrumb]")).toContainText("片段管理");
   await expect(page.locator(".paste-public-header")).toHaveCount(0);
 
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "片段管理" })).toBeVisible();
+  await expect(page.locator("[data-admin-console-breadcrumb]")).toContainText("片段管理");
+
   const createdResponse = await page.request.post("/api/v1/pastes", {
     data: {
       title,

@@ -57,7 +57,7 @@ const { loggedIn: headerLoggedIn } = useAuth();
               aria-label="切换颜色模式"
             />
           </UTooltip>
-          <PublicSiteLauncher />
+          <YSiteLauncher />
           <ConsumerAccountControl :trigger-mode="headerLoggedIn ? 'collapsed' : 'inline'" class="hidden md:block" :context-actions="accountActions" />
         </div>
       </nav>
