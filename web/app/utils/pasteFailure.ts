@@ -11,8 +11,8 @@ const messages: Record<PasteFailureCode, string> = {
     "你的代码片段创建权限已被暂停；已有内容仍可查看和删除。",
   "paste.anonymous_creation_disabled": "本站暂时停止匿名创建，请登录后重试。",
   "paste.not_found": "此代码片段不存在，请检查分享链接。",
-  "paste.gone": "此代码片段已过期或已被删除。",
-  "paste.password_required": "此代码片段需要密码才能打开。",
+  "paste.gone": "此代码片段已过期或已被删除，请联系分享者获取新链接。",
+  "paste.password_required": "此代码片段需要密码，请向分享者获取后输入。",
   "paste.password_invalid": "密码不正确，请重新输入。",
   "paste.conflict": "内容已在别处更新，请刷新后重试。",
   "paste.daily_limit_reached":

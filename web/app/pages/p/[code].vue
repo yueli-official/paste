@@ -27,6 +27,7 @@ const loading = ref(true);
 const unlocking = ref(false);
 const locked = ref(false);
 const loadError = ref("");
+const missing = ref(false);
 const accessError = ref("");
 const copied = ref("");
 const infoOpen = ref(false);
@@ -60,6 +61,7 @@ async function load() {
   loading.value = true;
   locked.value = false;
   loadError.value = "";
+  missing.value = false;
   accessError.value = "";
   activeIndex.value = 0;
   value.value = undefined;
@@ -82,7 +84,10 @@ async function load() {
   } catch (caught) {
     if (pasteProblemCode(caught) === "paste.password_required")
       locked.value = true;
-    else loadError.value = pasteErrorMessage(caught);
+    else {
+      missing.value = ["paste.gone", "paste.not_found"].includes(pasteProblemCode(caught));
+      loadError.value = pasteErrorMessage(caught);
+    }
   } finally {
     loading.value = false;
   }
@@ -397,6 +402,7 @@ watch(activeIndex, () => {
           >
             <UButton
               type="button"
+              v-if="!missing"
               label="重新打开"
               icon="i-tabler-refresh"
               color="neutral"
