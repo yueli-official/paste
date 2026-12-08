@@ -575,9 +575,9 @@ onBeforeUnmount(() => {
   <AdminPageTemplate id="paste-administration" :title="pageTitle" :icon="pageIcon">
       <template v-if="section !== 'settings'" #tools>
         <CollectionHeaderTools v-if="section === 'pastes'" v-model:search="query" search-id="admin-search" label="片段搜索与筛选" search-placeholder="搜索标题、短码、用户或标签" :filter-count="activeFilterCount"
-          :controls="[{kind:'select',id:'visibility',label:'可见性',value:visibility,options:visibilityItems},{kind:'select',id:'state',label:'状态',value:state,options:stateItems},{kind:'select',id:'ownership',label:'归属',value:ownership,options:ownershipItems}]"
+          :controls="[{kind:'select',id:'visibility',label:'可见性',defaultValue:'all',value:visibility,options:visibilityItems},{kind:'select',id:'state',label:'状态',defaultValue:'active',value:state,options:stateItems},{kind:'select',id:'ownership',label:'归属',defaultValue:'all',value:ownership,options:ownershipItems}]"
           @filters="values => { visibility = String(values.visibility) as typeof visibility; state = String(values.state) as typeof state; ownership = String(values.ownership) as typeof ownership }" />
-        <CollectionHeaderTools v-else v-model:search="userQuery" search-id="admin-user-search" label="用户搜索与筛选" search-placeholder="搜索用户主体标识" :controls="[{kind:'select',id:'state',label:'创建状态',value:userState,options:userStateItems}]" @filters="values => { userState = String(values.state) as typeof userState }" />
+        <CollectionHeaderTools v-else v-model:search="userQuery" search-id="admin-user-search" label="用户搜索与筛选" search-placeholder="搜索用户主体标识" :controls="[{kind:'select',id:'state',label:'创建状态',defaultValue:'all',value:userState,options:userStateItems}]" @filters="values => { userState = String(values.state) as typeof userState }" />
       </template>
       <template v-if="section === 'settings'" #actions>
         <UButton type="submit" form="paste-settings-workspace"

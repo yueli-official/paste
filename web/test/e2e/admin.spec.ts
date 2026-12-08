@@ -251,17 +251,19 @@ test("user management offers state actions without policy inspectors", async ({ 
   }
 });
 
-test("administrator filters apply drafts and cancel without changing the query", async ({page},info)=>{
+test("administrator visibility applies immediately and can be cleared", async ({page},info)=>{
  test.skip(info.project.name!=="desktop");await loginToAdmin(page);
- await page.getByRole("button",{name:"筛选",exact:true}).click();
- const dialog=page.getByRole("dialog");await expect(dialog).toBeVisible();
- await dialog.getByLabel("可见性").click();await page.getByRole("option",{name:"仅自己",exact:true}).click();
- await dialog.getByRole("button",{name:"取消",exact:true}).click();await expect(dialog).toBeHidden();
- await expect(page.getByRole("button",{name:"筛选",exact:true})).toBeVisible();
- await page.getByRole("button",{name:"筛选",exact:true}).click();await dialog.getByLabel("可见性").click();await page.getByRole("option",{name:"仅自己",exact:true}).click();
+ const visibility=page.getByRole("combobox",{name:"可见性",exact:true});
+ if(!await visibility.isVisible()) await page.getByRole("button",{name:"筛选",exact:true}).click();
+ await visibility.click();
  const response=page.waitForResponse(r=>r.url().includes("/api/v1/admin/pastes")&&r.url().includes("visibility=private"));
- await dialog.getByRole("button",{name:"应用筛选"}).click();expect((await response).status()).toBe(200);await expect(dialog).toBeHidden();
- await expect(page.getByRole("button",{name:"筛选 · 1",exact:true})).toBeVisible();
+ await page.getByRole("option",{name:"仅自己",exact:true}).click();
+ expect((await response).status()).toBe(200);
+ const cleared=page.waitForResponse(r=>r.url().includes("/api/v1/admin/pastes")&&!new URL(r.url()).searchParams.has("visibility"));
+ const clear=page.getByRole("button",{name:"清除可见性"});
+ if(await clear.isVisible()) await clear.click();
+ else {await visibility.click();await page.getByRole("option",{name:"全部可见性",exact:true}).click();}
+ expect((await cleared).status()).toBe(200);
 });
 
 test("administrator pagination uses bounded pages and supports page size changes",async({page},info)=>{

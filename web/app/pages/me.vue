@@ -11,7 +11,7 @@ const appearanceOptions = [
 const { siteName } = useSiteSettings();
 const { isAdmin } = usePasteAdministration();
 const actions = computed(() => isAdmin.value ? [
-  { label: "管理后台", icon: "i-tabler-shield-cog", to: "/admin" },
+  { label: "控制台", icon: "i-tabler-layout-dashboard", to: "/admin" },
 ] : []);
 </script>
 

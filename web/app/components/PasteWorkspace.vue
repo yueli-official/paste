@@ -22,7 +22,7 @@ const loadError = ref(false);
 const accountActions = computed<readonly AccountMenuAction[]>(() => [
   { label: "内容库", icon: "i-tabler-folders", to: "/mine" },
   ...(isAdmin.value
-    ? [{ label: "管理后台", icon: "i-tabler-shield-cog", to: "/admin" }]
+    ? [{ label: "控制台", icon: "i-tabler-layout-dashboard", to: "/admin" }]
     : []),
 ]);
 async function loadRecent() {
