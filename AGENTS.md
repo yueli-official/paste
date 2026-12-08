@@ -1,6 +1,8 @@
 # Repository instructions
 AGENTS version: 1.0.2
 
+手工安装前端依赖前，在相邻 Workspace 执行 `./yl.ps1 frontend sync --local paste` 准备共享源码。隔离构建和独立项目接入见[站群开发流程](../workspace/docs/source-workflow.md)。
+
 通用约束遵循用户级根 AGENTS.md；本文件只保留本仓库职责和入口。
 
 - When adjacent `../workspace` exists and its `repos.lock.yaml` includes this repository, read and follow
@@ -17,7 +19,7 @@ AGENTS version: 1.0.2
   Contract explicitly declares LAN exposure.
 - Interface icons come from Tabler through Iconify; do not introduce a second icon family.
 
-- 生产部署必须先读取[前后端配套发布合同](../workspace/docs/deployment-policy.md)，以 API/Web 同一源码快照、双端清单和 `deploy/verify_release.py` 完成门禁。
+- 生产部署必须先读取[前后端配套发布合同](../workspace/docs/deployment-policy.md)，以 API/Web 同一源码快照、双端清单和 Workspace 统一发布校验器 完成门禁。
 
 - 本产品全部页面使用 SPA（`ssr: false`），由用户于2026-11-14明确批准。这是共享后台SSR默认值的产品例外。保留现有样式、Nitro认证/BFF及后端权限验证。
 
