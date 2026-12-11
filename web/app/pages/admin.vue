@@ -542,8 +542,11 @@ function focusSearch(event: KeyboardEvent) {
   if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || section.value === "settings") return;
   const target = event.target as HTMLElement | null;
   if (target?.matches("input, textarea, [contenteditable='true']")) return;
-  event.preventDefault();
-  document.querySelector<HTMLInputElement>(section.value === "users" ? "#admin-user-search" : "#admin-search")?.focus();
+  const input = document.querySelector<HTMLInputElement>(section.value === "users" ? "#admin-user-search" : "#admin-search");
+  if (input) {
+    event.preventDefault();
+    input.focus();
+  }
 }
 
 let queryTimer: number | undefined;
@@ -573,12 +576,6 @@ onBeforeUnmount(() => {
 
 <template>
   <AdminPageTemplate id="paste-administration" :title="pageTitle" :icon="pageIcon">
-      <template v-if="section !== 'settings'" #tools>
-        <CollectionHeaderTools v-if="section === 'pastes'" v-model:search="query" search-id="admin-search" label="片段搜索与筛选" search-placeholder="标题、短码、用户或标签" :filter-count="activeFilterCount"
-          :controls="[{kind:'select',id:'visibility',label:'可见性',defaultValue:'all',value:visibility,options:visibilityItems},{kind:'select',id:'state',label:'状态',defaultValue:'active',value:state,options:stateItems},{kind:'select',id:'ownership',label:'归属',defaultValue:'all',value:ownership,options:ownershipItems}]"
-          @filters="values => { visibility = String(values.visibility) as typeof visibility; state = String(values.state) as typeof state; ownership = String(values.ownership) as typeof ownership }" />
-        <CollectionHeaderTools v-else v-model:search="userQuery" search-id="admin-user-search" label="用户搜索与筛选" search-placeholder="用户主体标识" :controls="[{kind:'select',id:'state',label:'创建状态',defaultValue:'all',value:userState,options:userStateItems}]" @filters="values => { userState = String(values.state) as typeof userState }" />
-      </template>
       <template v-if="section === 'settings'" #actions>
         <UButton type="submit" form="paste-settings-workspace"
           :label="saveFeedback.status.value === 'success' ? '已保存' : '保存'"
@@ -589,28 +586,30 @@ onBeforeUnmount(() => {
 
     <UAlert v-if="section === 'users' && directory.error.value" color="error" title="用户资料加载失败" class="mb-3"><template #actions><UButton label="重试" color="neutral" variant="outline" @click="directory.refresh()" /></template></UAlert>
     <section v-if="section === 'pastes'" class="yueli-card flex flex-col overflow-hidden bg-[var(--paste-editor)] text-[var(--paste-ink)]" aria-label="片段管理">
-      <div class="flex min-w-0 items-center gap-[5px] border-b border-[var(--paste-line)] bg-[var(--paste-editor)] py-[3px] pr-1.5 pl-2.5 max-[720px]:gap-[3px] max-[720px]:p-[4px_5px]" role="toolbar" aria-label="全站代码片段工具栏">
-        <UCheckbox
-          :model-value="selectionState"
-          size="sm"
-          class="paste-admin-select-all h-7 w-6 min-w-6 shrink-0 items-center justify-start max-[720px]:h-11 max-[720px]:w-11 max-[720px]:min-w-11 max-[720px]:justify-center max-[720px]:[&_[role=checkbox]]:relative max-[720px]:[&_[role=checkbox]]:before:absolute max-[720px]:[&_[role=checkbox]]:before:-inset-[15px] max-[720px]:[&_[role=checkbox]]:before:content-['']"
-          aria-label="选择当前页"
-          :disabled="loading || values.length === 0 || batchSaving || batchDeleting"
-          @update:model-value="togglePageSelection"
-        />
-        <template v-if="selectedValues.length">
-          <strong>{{ selectedValues.length }} 项已选择</strong>
-          <div class="ml-auto flex items-center gap-0.5">
-            <UButton type="button" icon="i-tabler-adjustments" color="neutral" variant="ghost" size="sm" :disabled="batchDeleting" @click="openBatch">批量修改</UButton>
-            <UButton type="button" icon="i-tabler-trash" color="error" variant="ghost" size="sm" :loading="batchDeleting" :disabled="batchSaving" @click="deleteTargets(selectedValues)">删除</UButton>
-            <UTooltip text="取消选择"><UButton type="button" icon="i-tabler-x" color="neutral" variant="ghost" size="sm" square aria-label="取消全部选择" @click="clearSelection" /></UTooltip>
+      <CollectionHeaderTools embedded role="toolbar" v-model:search="query" search-id="admin-search" :selection-count="selectedValues.length" label="片段搜索与筛选" search-placeholder="标题、短码、用户或标签" :filter-count="activeFilterCount"
+          :controls="[{kind:'select',id:'visibility',label:'可见性',defaultValue:'all',value:visibility,options:visibilityItems},{kind:'select',id:'state',label:'状态',defaultValue:'active',value:state,options:stateItems},{kind:'select',id:'ownership',label:'归属',defaultValue:'all',value:ownership,options:ownershipItems}]"
+          @filters="values => { visibility = String(values.visibility) as typeof visibility; state = String(values.state) as typeof state; ownership = String(values.ownership) as typeof ownership }">
+        <template #leading>
+          <UCheckbox
+            :model-value="selectionState"
+            size="sm"
+            class="paste-admin-select-all h-7 w-6 min-w-6 shrink-0 items-center justify-start max-[720px]:-ml-2 max-[720px]:h-11 max-[720px]:w-11 max-[720px]:min-w-11 max-[720px]:justify-center max-[720px]:[&_[role=checkbox]]:relative max-[720px]:[&_[role=checkbox]]:before:absolute max-[720px]:[&_[role=checkbox]]:before:-inset-[15px] max-[720px]:[&_[role=checkbox]]:before:content-['']"
+            aria-label="选择当前页"
+            :disabled="loading || values.length === 0 || batchSaving || batchDeleting"
+            @update:model-value="togglePageSelection"
+          />
+        </template>
+        <template #selection>
+          <div class="flex flex-wrap items-center gap-2">
+            <strong>{{ selectedValues.length }} 项已选择</strong>
+            <div class="ml-auto flex items-center gap-0.5">
+              <UButton type="button" icon="i-tabler-adjustments" color="neutral" variant="ghost" size="sm" :disabled="batchDeleting" @click="openBatch">批量修改</UButton>
+              <UButton type="button" icon="i-tabler-trash" color="error" variant="ghost" size="sm" :loading="batchDeleting" :disabled="batchSaving" @click="deleteTargets(selectedValues)">删除</UButton>
+              <UTooltip text="取消选择"><UButton type="button" icon="i-tabler-x" color="neutral" variant="ghost" size="sm" square aria-label="取消全部选择" @click="clearSelection" /></UTooltip>
+            </div>
           </div>
         </template>
-        <template v-else>
-
-          <UTooltip text="刷新列表"><UButton type="button" icon="i-tabler-refresh" color="neutral" variant="ghost" size="sm" square aria-label="刷新列表" :loading="loading" @click="loadPastes()" /></UTooltip>
-        </template>
-      </div>
+      </CollectionHeaderTools>
 
       <div class="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden data-[inspecting=true]:grid-cols-[minmax(0,1fr)_minmax(290px,340px)] max-[900px]:data-[inspecting=true]:relative max-[900px]:data-[inspecting=true]:grid-cols-[minmax(0,1fr)]" >
         <div class="min-h-0 min-w-0 overflow-auto bg-[var(--paste-editor)]" :aria-busy="loading">
@@ -643,15 +642,18 @@ onBeforeUnmount(() => {
     </section>
 
     <section v-else-if="section === 'users'" class="yueli-card overflow-hidden" aria-label="用户管理">
-      <div class="flex min-h-11 items-center gap-2 border-b border-default px-3" role="toolbar" aria-label="用户管理工具栏">
-        <UCheckbox class="paste-admin-select-all shrink-0 p-2" :model-value="userSelectionState" :disabled="userLoading || !users.length || userBatchSaving" aria-label="选择当前页用户" @update:model-value="toggleUserPageSelection($event)" />
-        <template v-if="selectedUsers.length">
-          <span class="text-sm">{{ selectedUsers.length }} 个用户已选择</span>
-          <UButton class="ml-auto" label="批量设置" icon="i-tabler-users" color="neutral" variant="ghost" :disabled="userBatchSaving" @click="openUserBatch" />
-          <UButton label="清除" color="neutral" variant="ghost" @click="clearUserSelection" />
+      <CollectionHeaderTools embedded role="toolbar" v-model:search="userQuery" search-id="admin-user-search" :selection-count="selectedUsers.length" label="用户搜索与筛选" search-placeholder="用户主体标识" :controls="[{kind:'select',id:'state',label:'创建状态',defaultValue:'all',value:userState,options:userStateItems}]" @filters="values => { userState = String(values.state) as typeof userState }">
+        <template #leading>
+          <UCheckbox class="paste-admin-select-all shrink-0 py-2 pr-2" :model-value="userSelectionState" :disabled="userLoading || !users.length || userBatchSaving" aria-label="选择当前页用户" @update:model-value="toggleUserPageSelection($event)" />
         </template>
-        <UTooltip v-else text="刷新用户"><UButton icon="i-tabler-refresh" aria-label="刷新用户列表" color="neutral" variant="ghost" size="sm" square :loading="userLoading" @click="loadUsers()" /></UTooltip>
-      </div>
+        <template #selection>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm">{{ selectedUsers.length }} 个用户已选择</span>
+            <UButton class="ml-auto" label="批量设置" icon="i-tabler-users" color="neutral" variant="ghost" :disabled="userBatchSaving" @click="openUserBatch" />
+            <UButton label="清除" color="neutral" variant="ghost" @click="clearUserSelection" />
+          </div>
+        </template>
+      </CollectionHeaderTools>
       <div v-if="userLoading" class="space-y-3 p-5" role="status" aria-label="正在读取用户"><USkeleton v-for="n in 3" :key="n" class="h-12" /></div>
       <div v-else-if="userError" class="p-5"><UAlert color="error" variant="subtle" title="无法读取用户列表" :description="userError"><template #actions><UButton label="重新读取" @click="loadUsers()" /></template></UAlert></div>
       <div v-else-if="!users.length" class="p-8 text-center text-sm text-muted">没有符合条件的用户</div>

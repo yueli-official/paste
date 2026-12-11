@@ -18,8 +18,8 @@ let originalPolicy: UserPolicySnapshot | undefined;
 
 async function loginToAdmin(page: Page) {
   await page.goto("/admin");
-  await expect(page).toHaveURL(/\/login(?:\?|$)/);
   await page.getByLabel("邮箱").waitFor({ state: "visible" });
+  await expect(page).toHaveURL(/\/login(?:\?|$)/);
   await page.waitForFunction(() => {
     const input = document.querySelector('form input[name="email"]');
     const form = input?.closest("form") as
@@ -253,39 +253,38 @@ test("user management offers state actions without policy inspectors", async ({ 
 
 test("administrator visibility applies immediately and can be cleared", async ({page},info)=>{
  test.skip(info.project.name!=="desktop");await loginToAdmin(page);
- const visibility=page.getByRole("combobox",{name:"可见性",exact:true});
- if(!await visibility.isVisible()) await page.getByRole("button",{name:"筛选",exact:true}).click();
+ const toolbar=page.getByRole("toolbar",{name:"片段搜索与筛选"});
+ const visibility=toolbar.getByRole("combobox",{name:"可见性",exact:true});
  await visibility.click();
  const response=page.waitForResponse(r=>r.url().includes("/api/v1/admin/pastes")&&r.url().includes("visibility=private"));
  await page.getByRole("option",{name:"仅自己",exact:true}).click();
  expect((await response).status()).toBe(200);
  const cleared=page.waitForResponse(r=>r.url().includes("/api/v1/admin/pastes")&&!new URL(r.url()).searchParams.has("visibility"));
- const clear=page.getByRole("button",{name:"清除可见性"});
- if(await clear.isVisible()) await clear.click();
- else {await visibility.click();await page.getByRole("option",{name:"全部可见性",exact:true}).click();}
+ await toolbar.getByRole("button",{name:"清除可见性",exact:true}).click();
  expect((await cleared).status()).toBe(200);
 });
 
 test("administrator pagination uses bounded pages and supports page size changes",async({page},info)=>{
+ await loginToAdmin(page);
  const sizes:number[]=[];const pages:number[]=[];
  await page.route(/\/api\/v1\/admin\/pastes(?:\?.*)?$/,async route=>{
   const url=new URL(route.request().url());const size=Number(url.searchParams.get("size")||20);const number=Number(url.searchParams.get("page")||1);sizes.push(size);pages.push(number);
   const items=Array.from({length:size},(_,i)=>({code:`p${number}-${i}`,title:`分页片段 ${(number-1)*size+i+1}`,ownerUserKey:"TestA123",tags:[],fileCount:1,primaryLanguage:"text",totalBytes:10,visibility:"unlisted",passwordProtected:false,state:"active",revision:1,createdAt:"2026-09-09T00:00:00Z",updatedAt:"2026-09-09T00:00:00Z"}));
   await route.fulfill({json:{items,total:2000,size,page:number}});
  });
- await loginToAdmin(page);
- await page.getByRole("button",{name:"刷新列表",exact:true}).click();await expect(page.getByText("分页片段 1",{exact:true})).toBeVisible();
+ await page.locator("#admin-search").fill("分页片段");
+ await expect(page.getByText("分页片段 1",{exact:true})).toBeVisible();
  const bar=page.locator("[data-collection-pagination-bar]");expect(await bar.getByRole("button").count()).toBeLessThan(15);
  if(info.project.name==="mobile"){
   await bar.getByRole("button",{name:"下一页",exact:true}).click();await expect.poll(()=>pages).toContain(2);
   await bar.getByRole("button",{name:"上一页",exact:true}).click();
  }else{
   await bar.getByRole("button",{name:"Page 2",exact:true}).click();await expect.poll(()=>pages).toContain(2);
-  await bar.getByRole("button",{name:"最后一页",exact:true}).click();await expect.poll(()=>pages).toContain(100);
-  await bar.getByRole("button",{name:"第一页",exact:true}).click();
+  await bar.getByRole("button",{name:"Last Page",exact:true}).click();await expect.poll(()=>pages).toContain(100);
+  await bar.getByRole("button",{name:"First Page",exact:true}).click();
  }
  await expect(page.getByText("分页片段 1",{exact:true})).toBeVisible();
- await bar.getByRole("combobox",{name:"每页数量"}).click();await page.getByRole("option",{name:"50 条 / 页",exact:true}).click();await expect.poll(()=>sizes).toContain(50);expect(pages.at(-1)).toBe(1);
+ await bar.getByRole("combobox",{name:"每页数量"}).click();await page.getByRole("option",{name:/^50\b/}).click();await expect.poll(()=>sizes).toContain(50);expect(pages.at(-1)).toBe(1);
  expect(await bar.getByRole("button").filter({visible:true}).count()).toBeLessThan(15);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath("admin-pagination.png"),fullPage:true});

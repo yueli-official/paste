@@ -21,6 +21,7 @@ const currentLabel = computed(() => ({
 
 const messages: AdminShellMessages = {
   skipToContent: "跳到主要内容",
+  expandSidebar: "打开侧边栏",
   search: "搜索控制台",
   searchPlaceholder: "搜索页面与常用操作",
   currentLocation: "当前位置",
