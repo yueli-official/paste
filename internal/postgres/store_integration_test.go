@@ -2,9 +2,12 @@ package postgres
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"errors"
+	"net/url"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,24 +15,46 @@ import (
 	"github.com/yueli-official/paste/internal/paste"
 )
 
-func TestStoreLifecycleIntegration(t *testing.T) {
-	databaseURL := os.Getenv("PASTE_TEST_DATABASE_URL")
-	if databaseURL == "" {
-		t.Skip("PASTE_TEST_DATABASE_URL is not set")
+// Each case owns exactly one schema. Never reset public or truncate other schemas.
+func isolatedPostgres(t *testing.T, key string) *sql.DB {
+	t.Helper()
+	dsn := os.Getenv(key)
+	if dsn == "" {
+		t.Skip(key + " is not set")
 	}
-	ctx := context.Background()
-	database, err := sql.Open("postgres", databaseURL)
+	u, err := url.Parse(dsn)
+	if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") {
+		t.Fatalf("%s must be a PostgreSQL URL", key)
+	}
+	admin, err := sql.Open("postgres", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer database.Close()
-	if err := database.PingContext(ctx); err != nil {
+	t.Cleanup(func() { _ = admin.Close() })
+	schema := "paste_test_" + strings.ToLower(rand.Text())
+	if _, err := admin.Exec("CREATE SCHEMA " + schema); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if _, err := admin.Exec("DROP SCHEMA " + schema + " CASCADE"); err != nil {
+			t.Error(err)
+		}
+	})
+	q := u.Query()
+	q.Set("search_path", schema)
+	u.RawQuery = q.Encode()
+	db, err := sql.Open("postgres", u.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+func TestStoreLifecycleIntegration(t *testing.T) {
+	ctx := context.Background()
+	database := isolatedPostgres(t, "PASTE_TEST_DATABASE_URL")
 	if err := ApplySchema(ctx, database); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := database.ExecContext(ctx, `TRUNCATE paste_daily_creation_usage, paste_user_policies, paste_files, pastes`); err != nil {
 		t.Fatal(err)
 	}
 	store, err := New(database)
@@ -46,7 +71,9 @@ func TestStoreLifecycleIntegration(t *testing.T) {
 	if _, err := store.Insert(ctx, value); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Insert(ctx, value); !errors.Is(err, paste.ErrCodeCollision) {
+	duplicate := value
+	duplicate.ID = "019c5d62-4c00-7000-8000-000000000002"
+	if _, err := store.Insert(ctx, duplicate); !errors.Is(err, paste.ErrCodeCollision) {
 		t.Fatalf("expected code collision, got %v", err)
 	}
 	stored, err := store.GetByCode(ctx, value.Code)

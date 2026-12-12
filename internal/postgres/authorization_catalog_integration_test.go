@@ -2,36 +2,16 @@ package postgres
 
 import (
 	"context"
-	"database/sql"
-	"os"
 	"testing"
 
-	_ "github.com/lib/pq"
 	"github.com/yueli-official/foundation/go/authorization"
 	authorizationpostgres "github.com/yueli-official/foundation/go/authorization/postgres"
 	"github.com/yueli-official/paste/internal/pasteauthz"
 )
 
 func TestAuthorizationCatalogV1UpgradesToV2(t *testing.T) {
-	databaseURL := os.Getenv("PASTE_AUTHORIZATION_UPGRADE_TEST_DATABASE_URL")
-	if databaseURL == "" {
-		t.Skip("PASTE_AUTHORIZATION_UPGRADE_TEST_DATABASE_URL is not set")
-	}
 	ctx := context.Background()
-	database, err := sql.Open("postgres", databaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer database.Close()
-	if err := database.PingContext(ctx); err != nil {
-		t.Fatal(err)
-	}
-
-	// This test requires a dedicated disposable database. Rebuild it at the real
-	// pre-v2 state so the upgrade path cannot be hidden by a fresh bootstrap.
-	if _, err := database.ExecContext(ctx, `DROP SCHEMA public CASCADE; CREATE SCHEMA public`); err != nil {
-		t.Fatal(err)
-	}
+	database := isolatedPostgres(t, "PASTE_AUTHORIZATION_UPGRADE_TEST_DATABASE_URL")
 	if _, err := database.ExecContext(ctx, schemaV1+"\n"+schemaV2+"\n"+schemaV3+"\n"+schemaV4+"\n"+schemaV5); err != nil {
 		t.Fatal(err)
 	}

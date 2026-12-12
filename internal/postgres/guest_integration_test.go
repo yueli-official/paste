@@ -2,46 +2,16 @@ package postgres
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"fmt"
-	"net/url"
-	"os"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/yueli-official/paste/internal/paste"
 )
 
 func TestGuestClaimIntegration(t *testing.T) {
-	dsn := os.Getenv("PASTE_GUEST_TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("PASTE_GUEST_TEST_DATABASE_URL is not set")
-	}
 	ctx := context.Background()
-	db, err := sql.Open("postgres", dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	schema := fmt.Sprintf("paste_guest_test_%d", time.Now().UnixNano())
-	if _, err := db.ExecContext(ctx, "CREATE SCHEMA "+schema); err != nil {
-		t.Fatal(err)
-	}
-	defer db.ExecContext(ctx, "DROP SCHEMA "+schema+" CASCADE")
-	parsed, err := url.Parse(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	query := parsed.Query()
-	query.Set("search_path", schema)
-	parsed.RawQuery = query.Encode()
-	isolated, err := sql.Open("postgres", parsed.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer isolated.Close()
+	isolated := isolatedPostgres(t, "PASTE_GUEST_TEST_DATABASE_URL")
 	if err := ApplySchema(ctx, isolated); err != nil {
 		t.Fatal(err)
 	}

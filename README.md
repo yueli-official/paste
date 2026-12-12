@@ -49,6 +49,10 @@ pnpm build
 pnpm test:e2e
 ```
 
+PostgreSQL tests accept a dedicated test instance URL in `PASTE_TEST_DATABASE_URL`, `PASTE_GUEST_TEST_DATABASE_URL`
+or `PASTE_AUTHORIZATION_UPGRADE_TEST_DATABASE_URL`. Each case creates a private schema, runs the corresponding
+migrations there and drops only that schema on completion. The test role needs permission to create schemas.
+
 The Playwright suite expects the real Workspace composition and covers public creation/viewing on desktop and mobile, protected
 access, copy behavior and Identity-backed owner management.
 
