@@ -2,13 +2,13 @@ module github.com/yueli-official/paste
 
 go 1.26.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/gogf/gf/v2 v2.10.3
 	github.com/lib/pq v1.12.3
 	github.com/yueli-official/foundation/go v0.5.2-0.20261129174313-78ce81713dfa
-	golang.org/x/crypto v0.53.0
+	golang.org/x/crypto v0.60.0
 )
 
 require (
@@ -41,8 +41,8 @@ require (
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/sdk v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
-	golang.org/x/net v0.55.0 // indirect
-	golang.org/x/sys v0.48.0 // indirect
-	golang.org/x/text v0.41.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
