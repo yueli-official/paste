@@ -17,7 +17,10 @@ const actions = computed(() => isAdmin.value ? [
 
 <template>
   <div class="mx-auto my-5 w-full max-w-xl space-y-4 px-4">
-    <ConsumerAccountPanel :site-name="siteName" :can-manage="isAdmin" :context-actions="actions" />
+    <ConsumerAccountPanel
+      guest-title="我的片段" guest-description="登录后将代码片段保存到账户"
+      :site-name="siteName" :can-manage="isAdmin" :context-actions="actions"
+    />
     <UFormField v-if="!loggedIn" label="外观" class="rounded-xl border border-default bg-default p-4">
       <USelect v-model="colorMode.preference" :items="appearanceOptions" class="w-full" />
     </UFormField>

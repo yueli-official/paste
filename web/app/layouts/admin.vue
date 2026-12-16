@@ -61,7 +61,6 @@ const searchGroups = computed<readonly AdminSearchGroup[]>(() => [
     })),
   },
 ]);
-const { loggedIn: headerLoggedIn } = useAuth();
 </script>
 
 <template>
@@ -82,7 +81,6 @@ const { loggedIn: headerLoggedIn } = useAuth();
   >
     <template #topbar-right>
       <ConsumerManageAccountControl
-        :trigger-mode="headerLoggedIn ? 'collapsed' : 'inline'"
         home-to=""
         show-appearance
       />

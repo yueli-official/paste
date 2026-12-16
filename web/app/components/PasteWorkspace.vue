@@ -101,7 +101,6 @@ watch(
         <ConsumerAccountControl
           class="hidden md:block"
           :context-actions="accountActions"
-          trigger-mode="collapsed"
         />
       </div>
     </header>
